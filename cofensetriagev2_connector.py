@@ -78,7 +78,10 @@ class CofenseTriageConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status Code: {response.status_code}. Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status Code: {response.status_code}. Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -159,24 +162,39 @@ class CofenseTriageConnector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             msg = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {msg}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {msg}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         if "errors" in resp_json and resp_json.get("errors", []):
             # Handling the 404 status code for list_reports action
-            if r.status_code == COFENSE_REPORTS_NOTFOUND_CODE and resp_json.get("errors")[0].get("title") == "Record not found":
+            if (
+                r.status_code == COFENSE_REPORTS_NOTFOUND_CODE
+                and resp_json.get("errors")[0].get("title") == "Record not found"
+            ):
                 message = "Message from server: {}".format(
-                    resp_json.get("errors")[0].get("detail", r.text.replace("{", "{{").replace("}", "}}"))
+                    resp_json.get("errors")[0].get(
+                        "detail", r.text.replace("{", "{{").replace("}", "}}")
+                    )
                 )
                 return RetVal(action_result.set_status(phantom.APP_SUCCESS, message), resp_json)
             message = "Error from server. Status Code: {} Data from server: {}".format(
-                r.status_code, resp_json.get("errors")[0].get("detail", r.text.replace("{", "{{").replace("}", "}}"))
+                r.status_code,
+                resp_json.get("errors")[0].get(
+                    "detail", r.text.replace("{", "{{").replace("}", "}}")
+                ),
             )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -195,7 +213,8 @@ class CofenseTriageConnector(BaseConnector):
         """
         # preempt adding binary downloads to debug data
         if int(r.status_code) == 200 and (
-            r.headers.get("Content-Transfer-Encoding") == "binary" or r.headers.get("Content-Type") == "application/octet-stream"
+            r.headers.get("Content-Transfer-Encoding") == "binary"
+            or r.headers.get("Content-Type") == "application/octet-stream"
         ):
             return RetVal(phantom.APP_SUCCESS, r.content)
 
@@ -229,7 +248,9 @@ class CofenseTriageConnector(BaseConnector):
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call_oauth2(self, url, action_result, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_rest_call_oauth2(
+        self, url, action_result, headers=None, params=None, data=None, json=None, method="get"
+    ):
         """
         Make the REST call to the app.
 
@@ -248,19 +269,26 @@ class CofenseTriageConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         try:
-            r = request_func(url, json=json, data=data, headers=headers, params=params, verify=self._verify)
+            r = request_func(
+                url, json=json, data=data, headers=headers, params=params, verify=self._verify
+            )
             self._r = r
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}"
+                phantom.APP_ERROR,
+                f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}",
             ), resp_json
 
         return self._process_response(r, action_result)
 
-    def _make_rest_call_helper_oauth2(self, action_result, endpoint, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_rest_call_helper_oauth2(
+        self, action_result, endpoint, headers=None, params=None, data=None, json=None, method="get"
+    ):
         """
         Help setting a REST call to the app.
 
@@ -286,7 +314,9 @@ class CofenseTriageConnector(BaseConnector):
 
         headers.update({"Authorization": COFENSE_AUTHORIZATION_HEADER.format(self._access_token)})
 
-        ret_val, resp_json = self._make_rest_call_oauth2(url, action_result, headers, params, data, json, method)
+        ret_val, resp_json = self._make_rest_call_oauth2(
+            url, action_result, headers, params, data, json, method
+        )
 
         # If token is expired, generate a new token
         msg = action_result.get_message()
@@ -296,9 +326,13 @@ class CofenseTriageConnector(BaseConnector):
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
 
-            headers.update({"Authorization": COFENSE_AUTHORIZATION_HEADER.format(self._access_token)})
+            headers.update(
+                {"Authorization": COFENSE_AUTHORIZATION_HEADER.format(self._access_token)}
+            )
 
-            ret_val, resp_json = self._make_rest_call_oauth2(url, action_result, headers, params, data, json, method)
+            ret_val, resp_json = self._make_rest_call_oauth2(
+                url, action_result, headers, params, data, json, method
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -318,17 +352,25 @@ class CofenseTriageConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_INTEGER_ERR_MSG.format(key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, COFENSE_INVALID_INTEGER_ERR_MSG.format(key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_INTEGER_ERR_MSG.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, COFENSE_INVALID_INTEGER_ERR_MSG.format(key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, COFENSE_NEGATIVE_INTEGER_ERR_MSG.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, COFENSE_NEGATIVE_INTEGER_ERR_MSG.format(key)
+                ), None
 
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, COFENSE_ZERO_INTEGER_ERR_MSG.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, COFENSE_ZERO_INTEGER_ERR_MSG.format(key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -367,10 +409,14 @@ class CofenseTriageConnector(BaseConnector):
             r = requests.get(url, verify=False)
             response = r.json()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Error: failed to get user_info"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error: failed to get user_info"
+            ), None
 
         if r.status_code != 200:
-            return action_result.set_status(phantom.APP_ERROR, "Error: failed to get user_info"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error: failed to get user_info"
+            ), None
 
         return phantom.APP_SUCCESS, response
 
@@ -389,10 +435,14 @@ class CofenseTriageConnector(BaseConnector):
                 return action_result.get_status(), None
 
         if "labels" not in self._user_info:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_DATA_NOT_FOUND.format(COFENSE_LABEL_STRING)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_DATA_NOT_FOUND.format(COFENSE_LABEL_STRING)
+            ), None
 
         if label not in self._user_info["labels"]:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_LABEL_STRING)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_LABEL_STRING)
+            ), None
 
         return phantom.APP_SUCCESS, label
 
@@ -411,13 +461,17 @@ class CofenseTriageConnector(BaseConnector):
                 return action_result.get_status(), None
 
         if "tenants" not in self._user_info:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_DATA_NOT_FOUND.format(COFENSE_TENANT_STRING)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_DATA_NOT_FOUND.format(COFENSE_TENANT_STRING)
+            ), None
 
         for t in self._user_info["tenants"]:
             if tenant == str(t.get("name", "")).lower() or tenant == str(t.get("id", "")):
                 return phantom.APP_SUCCESS, t.get("id", "")
 
-        return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TENANT_STRING)), None
+        return action_result.set_status(
+            phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TENANT_STRING)
+        ), None
 
     def _paginator(self, action_result, endpoint, params=None, max_results=0):
         """
@@ -441,7 +495,9 @@ class CofenseTriageConnector(BaseConnector):
         while True:
             params["page[number]"] = page
             params["page[size]"] = page_size
-            status, response = self._make_rest_call_helper_oauth2(action_result, endpoint, params=params)
+            status, response = self._make_rest_call_helper_oauth2(
+                action_result, endpoint, params=params
+            )
             if phantom.is_fail(status):
                 return action_result.get_status(), data
             data.extend(response.get("data", []))
@@ -499,7 +555,9 @@ class CofenseTriageConnector(BaseConnector):
                 cef = self._remap_cef(data, cef_mapping)
                 artifacts += [
                     {
-                        "source_data_identifier": "{} id {} {} id {}".format(parent_type, parent_id, key, data.get("id")),
+                        "source_data_identifier": "{} id {} {} id {}".format(
+                            parent_type, parent_id, key, data.get("id")
+                        ),
                         "name": COFENSE_ARTIFACT_NAME.format(key.capitalize()),
                         "cef": cef,
                         "severity": COFENSE_DEFAULT_SEVERITY,
@@ -517,7 +575,9 @@ class CofenseTriageConnector(BaseConnector):
                         severity = self._get_severity_from_threat_level(item)
                     artifacts += [
                         {
-                            "source_data_identifier": "{} id {} {} id {}".format(parent_type, parent_id, key.strip("s"), item.get("id")),
+                            "source_data_identifier": "{} id {} {} id {}".format(
+                                parent_type, parent_id, key.strip("s"), item.get("id")
+                            ),
                             "name": COFENSE_ARTIFACT_NAME.format(key.strip("s").capitalize()),
                             "cef": cef,
                             "severity": severity,
@@ -549,14 +609,20 @@ class CofenseTriageConnector(BaseConnector):
                     status, response = self._make_rest_call_helper_oauth2(action_result, endpoint)
                     if phantom.is_fail(status):
                         continue
-                    artifacts.extend(self._create_artifacts(False, response, cef_mapping, key, parent_type, parent_id))
+                    artifacts.extend(
+                        self._create_artifacts(
+                            False, response, cef_mapping, key, parent_type, parent_id
+                        )
+                    )
             else:
                 endpoint = value.get("links", {}).get("related")
                 endpoint = endpoint[endpoint.index("/api") :]
                 status, response = self._paginator(action_result, endpoint)
                 if phantom.is_fail(status):
                     continue
-                artifacts.extend(self._create_artifacts(True, response, cef_mapping, key, parent_type, parent_id))
+                artifacts.extend(
+                    self._create_artifacts(True, response, cef_mapping, key, parent_type, parent_id)
+                )
 
         return artifacts
 
@@ -623,7 +689,9 @@ class CofenseTriageConnector(BaseConnector):
 
         return container
 
-    def _ingest_data(self, action_result, ingest_subfields, data, label, tenant, cef_mapping, data_type, key):
+    def _ingest_data(
+        self, action_result, ingest_subfields, data, label, tenant, cef_mapping, data_type, key
+    ):
         """
         Ingest data and its subfields into Phantom.
 
@@ -662,7 +730,9 @@ class CofenseTriageConnector(BaseConnector):
 
             status, message, container_id = self.save_container(container)
             if phantom.is_fail(status):
-                self.debug_print(f"Error occurred while saving the container: ID {container_id}: {message}")
+                self.debug_print(
+                    f"Error occurred while saving the container: ID {container_id}: {message}"
+                )
                 continue
 
             if "Duplicate container found" in message:
@@ -670,7 +740,9 @@ class CofenseTriageConnector(BaseConnector):
 
             if ingest_subfields:
                 subfields = x.get("relationships", {})
-                subfield_artifacts = self._fetch_subfields(action_result, subfields, cef_mapping, x_id, data_type)
+                subfield_artifacts = self._fetch_subfields(
+                    action_result, subfields, cef_mapping, x_id, data_type
+                )
                 artifacts += subfield_artifacts
 
             for artifact in artifacts:
@@ -680,7 +752,11 @@ class CofenseTriageConnector(BaseConnector):
                 self.debug_print(f"Error occurred while saving the artifact(s): {message}")
                 continue
 
-            if count == self._update_state_after and is_scheduled_poll and config["sort"] == "oldest_first":
+            if (
+                count == self._update_state_after
+                and is_scheduled_poll
+                and config["sort"] == "oldest_first"
+            ):
                 self._state[key] = x.get("attributes", {}).get("updated_at")
                 self.save_state(self._state)
                 self.debug_print("Ingestion time updated")
@@ -688,8 +764,12 @@ class CofenseTriageConnector(BaseConnector):
 
             count += 1
 
-            self.save_progress(f"{data_type} id ({x_id}) is ingested in container id ({container_id})")
-            self.debug_print(f"{data_type} id ({x_id}) is ingested in container id ({container_id})")
+            self.save_progress(
+                f"{data_type} id ({x_id}) is ingested in container id ({container_id})"
+            )
+            self.debug_print(
+                f"{data_type} id ({x_id}) is ingested in container id ({container_id})"
+            )
             x["container_id"] = container_id
 
         return phantom.APP_SUCCESS
@@ -744,13 +824,17 @@ class CofenseTriageConnector(BaseConnector):
         """
         reporter_id = None
         reporter_params = {"filter[email]": email}
-        status, response = self._make_rest_call_helper_oauth2(action_result, COFENSE_REPORTERS_ENDPOINT, params=reporter_params)
+        status, response = self._make_rest_call_helper_oauth2(
+            action_result, COFENSE_REPORTERS_ENDPOINT, params=reporter_params
+        )
         if phantom.is_fail(status):
             return action_result.get_status(), reporter_id
 
         reporters = response.get("data")
         if not reporters:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_REPORTER_EMAIL), reporter_id
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_REPORTER_EMAIL
+            ), reporter_id
         reporter_id = reporters[0].get("id")
 
         return phantom.APP_SUCCESS, reporter_id
@@ -802,15 +886,21 @@ class CofenseTriageConnector(BaseConnector):
         processed_params = dict()
         location = param.get("location")
         if location and location.lower() not in COFENSE_REPORT_LOCATIONS:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'location'")), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'location'")
+            ), processed_params
 
         from_address = param.get("from_address")
         subject = param.get("subject")
-        processed_params.update({"location": location, "from_address": from_address, "subject": subject})
+        processed_params.update(
+            {"location": location, "from_address": from_address, "subject": subject}
+        )
 
         match_priority = param.get("match_priority")
         # Validate 'match_priority' parameter
-        ret_val, match_priority = self._validate_integer(action_result, match_priority, "'match_priority'", True)
+        ret_val, match_priority = self._validate_integer(
+            action_result, match_priority, "'match_priority'", True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), processed_params
         processed_params["match_priority"] = match_priority
@@ -831,16 +921,22 @@ class CofenseTriageConnector(BaseConnector):
 
         sort = param.get("sort", "oldest_first")
         if sort not in COFENSE_SORT_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING)), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING)
+            ), processed_params
 
         ingest_report = param.get("ingest_report", False)
         ingest_subfields = param.get("ingest_subfields", False)
         ingest = ingest_report or ingest_subfields
-        processed_params.update({"sort": sort, "ingest_subfields": ingest_subfields, "ingest": ingest})
+        processed_params.update(
+            {"sort": sort, "ingest_subfields": ingest_subfields, "ingest": ingest}
+        )
 
         if ingest:
             # Validate ingestion parameters
-            status, label, tenant, cef_mapping = self._validate_ingestion_params(action_result, param)
+            status, label, tenant, cef_mapping = self._validate_ingestion_params(
+                action_result, param
+            )
             if phantom.is_fail(status):
                 return action_result.get_status(), processed_params
             processed_params.update({"label": label, "tenant": tenant, "cef_mapping": cef_mapping})
@@ -916,7 +1012,9 @@ class CofenseTriageConnector(BaseConnector):
             if value or value == 0:
                 params[v] = value
 
-        params["sort"] = "updated_at" if processed_params.get("sort") == "oldest_first" else "-updated_at"
+        params["sort"] = (
+            "updated_at" if processed_params.get("sort") == "oldest_first" else "-updated_at"
+        )
 
         return params
 
@@ -972,15 +1070,26 @@ class CofenseTriageConnector(BaseConnector):
             # Ingest the data
             if ingest:
                 self._ingest_data(
-                    action_result, ingest_subfields, reports, label, tenant, cef_mapping, "report", COFENSE_REPORT_LAST_INGESTED_DATE_STRING
+                    action_result,
+                    ingest_subfields,
+                    reports,
+                    label,
+                    tenant,
+                    cef_mapping,
+                    "report",
+                    COFENSE_REPORT_LAST_INGESTED_DATE_STRING,
                 )
 
             if is_scheduled_poll:
                 date_string = COFENSE_REPORT_LAST_INGESTED_DATE_STRING
-                max_results, total_ingested = self._manage_data_duplication(reports, date_string, max_results, total_ingested, limit)
+                max_results, total_ingested = self._manage_data_duplication(
+                    reports, date_string, max_results, total_ingested, limit
+                )
                 if not max_results:
                     break
-                params[COFENSE_START_DATE_FILTER] = self._state[COFENSE_REPORT_LAST_INGESTED_DATE_STRING]
+                params[COFENSE_START_DATE_FILTER] = self._state[
+                    COFENSE_REPORT_LAST_INGESTED_DATE_STRING
+                ]
             else:
                 break
 
@@ -1004,7 +1113,10 @@ class CofenseTriageConnector(BaseConnector):
 
         self.save_progress("Access token received")
 
-        headers = {"Accept": COFENSE_ACCEPT_HEADER, "Authorization": COFENSE_AUTHORIZATION_HEADER.format(self._access_token)}
+        headers = {
+            "Accept": COFENSE_ACCEPT_HEADER,
+            "Authorization": COFENSE_AUTHORIZATION_HEADER.format(self._access_token),
+        }
 
         url = f"{self._base_url}{COFENSE_TRIAGE_STATUS_ENDPOINT}"
 
@@ -1033,7 +1145,9 @@ class CofenseTriageConnector(BaseConnector):
 
         url = f"{self._base_url}{COFENSE_TRIAGE_TOKEN_ENDPOINT}"
 
-        ret_val, resp_json = self._make_rest_call_oauth2(url, action_result, data=data, method="post")
+        ret_val, resp_json = self._make_rest_call_oauth2(
+            url, action_result, data=data, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             self._state.pop(COFENSE_OAUTH_TOKEN_STRING, {})
@@ -1047,12 +1161,16 @@ class CofenseTriageConnector(BaseConnector):
             self.debug_print(COFENSE_STATE_ENCRYPTION_ERR, exc)
             return action_result.set_status(phantom.APP_ERROR, COFENSE_STATE_ENCRYPTION_ERR)
 
-        self._state[COFENSE_OAUTH_TOKEN_STRING] = {COFENSE_OAUTH_ACCESS_TOKEN_STRING: encrypted_token}
+        self._state[COFENSE_OAUTH_TOKEN_STRING] = {
+            COFENSE_OAUTH_ACCESS_TOKEN_STRING: encrypted_token
+        }
         self._state[COFENSE_STATE_IS_ENCRYPTED] = True
         if phantom.is_fail(self.save_state(self._state)):
             self._clear_cached_oauth_token()
             self.save_state(self._state)
-            return action_result.set_status(phantom.APP_ERROR, "Unable to save the encrypted OAuth access token")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to save the encrypted OAuth access token"
+            )
 
         self._access_token = access_token
 
@@ -1066,7 +1184,9 @@ class CofenseTriageConnector(BaseConnector):
 
     def _save_protected_state(self):
         """Save state only when it contains ciphertext or no cached OAuth access token."""
-        if self._state.get(COFENSE_OAUTH_TOKEN_STRING) and not self._state.get(COFENSE_STATE_IS_ENCRYPTED):
+        if self._state.get(COFENSE_OAUTH_TOKEN_STRING) and not self._state.get(
+            COFENSE_STATE_IS_ENCRYPTED
+        ):
             self._clear_cached_oauth_token()
 
         return self.save_state(self._state)
@@ -1086,7 +1206,9 @@ class CofenseTriageConnector(BaseConnector):
         response_id = param.get("response_id")
 
         # Validate 'response_id' parameter
-        ret_val, response_id = self._validate_integer(action_result, response_id, "'response_id'", allow_zero=True)
+        ret_val, response_id = self._validate_integer(
+            action_result, response_id, "'response_id'", allow_zero=True
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1094,7 +1216,9 @@ class CofenseTriageConnector(BaseConnector):
         category_id = param.get("category_id")
 
         # Validate 'category_id' parameter
-        ret_val, category_id = self._validate_integer(action_result, category_id, "'category_id'", allow_zero=True)
+        ret_val, category_id = self._validate_integer(
+            action_result, category_id, "'category_id'", allow_zero=True
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1103,19 +1227,27 @@ class CofenseTriageConnector(BaseConnector):
 
         # Check whether category_id or category_name is available or not.
         if not ((category_id or category_id == 0) or category_name):
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_CATEGORY_ID_NAME_NOT_EXIST_ERR_MSG)
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_CATEGORY_ID_NAME_NOT_EXIST_ERR_MSG
+            )
 
         report_id = param["report_id"]
 
         # Validate 'report_id' parameter
-        ret_val, report_id = self._validate_integer(action_result, report_id, COFENSE_REPORT_ID_STRING, allow_zero=True)
+        ret_val, report_id = self._validate_integer(
+            action_result, report_id, COFENSE_REPORT_ID_STRING, allow_zero=True
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         url = COFENSE_CATEGORIZE_REPORT_ENDPOINT.format(report_id=report_id)
 
-        headers = {"Accept": COFENSE_ACCEPT_HEADER, "Content-Type": COFENSE_CONTENT_TYPE_HEADER, "Authorization": f"Bearer {self._access_token}"}
+        headers = {
+            "Accept": COFENSE_ACCEPT_HEADER,
+            "Content-Type": COFENSE_CONTENT_TYPE_HEADER,
+            "Authorization": f"Bearer {self._access_token}",
+        }
 
         # Create list of categorization tags from comma-separated string
         categorization_tags = param.get("categorization_tags", "")
@@ -1124,8 +1256,12 @@ class CofenseTriageConnector(BaseConnector):
 
         # Get category_id using category_name.
         if category_name and not (category_id or category_id == 0):
-            get_category_id_url = COFENSE_GET_CATEGORY_ID_BY_CATEGORY_NAME.format(category_name=category_name)
-            ret_val, resp_json = self._make_rest_call_helper_oauth2(action_result, endpoint=get_category_id_url, headers=headers)
+            get_category_id_url = COFENSE_GET_CATEGORY_ID_BY_CATEGORY_NAME.format(
+                category_name=category_name
+            )
+            ret_val, resp_json = self._make_rest_call_helper_oauth2(
+                action_result, endpoint=get_category_id_url, headers=headers
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -1133,13 +1269,23 @@ class CofenseTriageConnector(BaseConnector):
             res = resp_json.get("data", [])
 
             if not res:
-                return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'category_name'"))
+                return action_result.set_status(
+                    phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'category_name'")
+                )
 
             category_id = int(res[0]["id"])
 
-        data = {"data": {"category_id": category_id, "categorization_tags": categorization_tags, "response_id": response_id}}
+        data = {
+            "data": {
+                "category_id": category_id,
+                "categorization_tags": categorization_tags,
+                "response_id": response_id,
+            }
+        }
 
-        ret_val, resp_json = self._make_rest_call_helper_oauth2(action_result, endpoint=url, json=data, headers=headers, method="post")
+        ret_val, resp_json = self._make_rest_call_helper_oauth2(
+            action_result, endpoint=url, json=data, headers=headers, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1184,7 +1330,9 @@ class CofenseTriageConnector(BaseConnector):
 
         report_id = param["report_id"]
         # Validate 'report_id' parameter
-        ret_val, report_id = self._validate_integer(action_result, report_id, COFENSE_REPORT_ID_STRING)
+        ret_val, report_id = self._validate_integer(
+            action_result, report_id, COFENSE_REPORT_ID_STRING
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1193,12 +1341,16 @@ class CofenseTriageConnector(BaseConnector):
 
         if ingest or ingest_subfields:
             # Validate ingestion parameters
-            status, label, tenant, cef_mapping = self._validate_ingestion_params(action_result, param)
+            status, label, tenant, cef_mapping = self._validate_ingestion_params(
+                action_result, param
+            )
             if phantom.is_fail(status):
                 return action_result.get_status()
 
         # Fetch the data
-        status, response = self._make_rest_call_helper_oauth2(action_result, COFENSE_REPORT_ENDPOINT.format(report_id=report_id))
+        status, response = self._make_rest_call_helper_oauth2(
+            action_result, COFENSE_REPORT_ENDPOINT.format(report_id=report_id)
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -1212,7 +1364,14 @@ class CofenseTriageConnector(BaseConnector):
         # Ingest the data
         if ingest or ingest_subfields:
             self._ingest_data(
-                action_result, ingest_subfields, [report], label, tenant, cef_mapping, "report", COFENSE_REPORT_LAST_INGESTED_DATE_STRING
+                action_result,
+                ingest_subfields,
+                [report],
+                label,
+                tenant,
+                cef_mapping,
+                "report",
+                COFENSE_REPORT_LAST_INGESTED_DATE_STRING,
             )
 
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved the report")
@@ -1232,13 +1391,17 @@ class CofenseTriageConnector(BaseConnector):
                 try:
                     if not float(rscore).is_integer():
                         return action_result.set_status(
-                            phantom.APP_ERROR, COFENSE_INVALID_INTEGER_LIST_ERR_MSG.format("'reputation_score'")
+                            phantom.APP_ERROR,
+                            COFENSE_INVALID_INTEGER_LIST_ERR_MSG.format("'reputation_score'"),
                         ), None
 
                     rscore = int(rscore)
                     rscores.append(str(rscore))
                 except Exception:
-                    return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_INTEGER_LIST_ERR_MSG.format("'reputation_score'")), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        COFENSE_INVALID_INTEGER_LIST_ERR_MSG.format("'reputation_score'"),
+                    ), None
 
         return phantom.APP_SUCCESS, ",".join(rscores)
 
@@ -1255,14 +1418,18 @@ class CofenseTriageConnector(BaseConnector):
         vip = param.get("vip", False)
 
         reputation_scores = param.get("reputation_score", "")
-        status, reputation_scores = self._validate_reputation_score(action_result, reputation_scores)
+        status, reputation_scores = self._validate_reputation_score(
+            action_result, reputation_scores
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
         email = param.get("email")
         sort = param.get("sort", "oldest_first")
         if sort not in COFENSE_SORT_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING)
+            )
 
         max_results = param.get("max_results")
         # Validate pagination parameters
@@ -1282,7 +1449,9 @@ class CofenseTriageConnector(BaseConnector):
             if not value:
                 params.pop(key)
 
-        status, reporters = self._paginator(action_result, COFENSE_REPORTERS_ENDPOINT, params, max_results)
+        status, reporters = self._paginator(
+            action_result, COFENSE_REPORTERS_ENDPOINT, params, max_results
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -1309,7 +1478,9 @@ class CofenseTriageConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        status, response = self._make_rest_call_helper_oauth2(action_result, COFENSE_REPORTER_ENDPOINT.format(reporter_id=reporter_id))
+        status, response = self._make_rest_call_helper_oauth2(
+            action_result, COFENSE_REPORTER_ENDPOINT.format(reporter_id=reporter_id)
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -1329,13 +1500,17 @@ class CofenseTriageConnector(BaseConnector):
 
         risk_score = param.get("risk_score")
         # Validate 'risk_score' parameter
-        ret_val, risk_score = self._validate_integer(action_result, risk_score, "'risk_score'", True)
+        ret_val, risk_score = self._validate_integer(
+            action_result, risk_score, "'risk_score'", True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         rs_operator = param.get("risk_score_operator", "eq")
         if rs_operator not in COFENSE_OPERATORS:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'risk_score_operator'"))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'risk_score_operator'")
+            )
 
         url_value = param.get("url_value")
         start_date = param.get("start_date")
@@ -1347,7 +1522,9 @@ class CofenseTriageConnector(BaseConnector):
 
         sort = param.get("sort", "oldest_first")
         if sort not in COFENSE_SORT_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING)
+            )
 
         max_results = param.get("max_results")
         # Validate pagination parameters
@@ -1395,7 +1572,9 @@ class CofenseTriageConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        status, response = self._make_rest_call_helper_oauth2(action_result, COFENSE_URL_ENDPOINT.format(url_id=url_id))
+        status, response = self._make_rest_call_helper_oauth2(
+            action_result, COFENSE_URL_ENDPOINT.format(url_id=url_id)
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -1416,12 +1595,16 @@ class CofenseTriageConnector(BaseConnector):
         # Validate 'level' parameter
         level = param.get("level")
         if level and level.lower() not in COFENSE_LEVEL_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'level'")), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'level'")
+            ), processed_params
 
         # Validate 'type' parameter
         typ = param.get("type")
         if typ and typ.lower() not in COFENSE_TYPE_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TYPE_STRING)), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TYPE_STRING)
+            ), processed_params
 
         source = param.get("source")
         value = param.get("value")
@@ -1439,16 +1622,22 @@ class CofenseTriageConnector(BaseConnector):
         # Validate 'sort' parameter
         sort = param.get("sort", "oldest_first")
         if sort not in COFENSE_SORT_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'sort'")), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'sort'")
+            ), processed_params
 
         ingest_threat_indicator = param.get("ingest_threat_indicator", False)
         ingest_subfields = param.get("ingest_subfields", False)
         ingest = ingest_threat_indicator or ingest_subfields
-        processed_params.update({"sort": sort, "ingest_subfields": ingest_subfields, "ingest": ingest})
+        processed_params.update(
+            {"sort": sort, "ingest_subfields": ingest_subfields, "ingest": ingest}
+        )
 
         if ingest:
             # Validate ingestion parameters
-            status, label, tenant, cef_mapping = self._validate_ingestion_params(action_result, param)
+            status, label, tenant, cef_mapping = self._validate_ingestion_params(
+                action_result, param
+            )
             if phantom.is_fail(status):
                 return action_result.get_status(), processed_params
             processed_params.update({"label": label, "tenant": tenant, "cef_mapping": cef_mapping})
@@ -1484,7 +1673,9 @@ class CofenseTriageConnector(BaseConnector):
             if val:
                 params[v] = val
 
-        params["sort"] = "updated_at" if processed_params.get("sort") == "oldest_first" else "-updated_at"
+        params["sort"] = (
+            "updated_at" if processed_params.get("sort") == "oldest_first" else "-updated_at"
+        )
 
         return params
 
@@ -1521,7 +1712,9 @@ class CofenseTriageConnector(BaseConnector):
             self.save_progress(COFENSE_RETRIEVING_DATA_MSG.format("threat indicators"))
             self.debug_print(COFENSE_RETRIEVING_DATA_MSG.format("threat indicators"))
             # Fetch the data
-            status, threat_indicators = self._paginator(action_result, endpoint, params=params, max_results=max_results)
+            status, threat_indicators = self._paginator(
+                action_result, endpoint, params=params, max_results=max_results
+            )
             if phantom.is_fail(status):
                 return action_result.get_status(), threat_indicators
 
@@ -1543,10 +1736,14 @@ class CofenseTriageConnector(BaseConnector):
 
             if is_scheduled_poll:
                 date_string = COFENSE_THREAT_LAST_INGESTED_DATE_STRING
-                max_results, total_ingested = self._manage_data_duplication(threat_indicators, date_string, max_results, total_ingested, limit)
+                max_results, total_ingested = self._manage_data_duplication(
+                    threat_indicators, date_string, max_results, total_ingested, limit
+                )
                 if not max_results:
                     break
-                params[COFENSE_START_DATE_FILTER] = self._state[COFENSE_THREAT_LAST_INGESTED_DATE_STRING]
+                params[COFENSE_START_DATE_FILTER] = self._state[
+                    COFENSE_THREAT_LAST_INGESTED_DATE_STRING
+                ]
             else:
                 break
 
@@ -1625,11 +1822,16 @@ class CofenseTriageConnector(BaseConnector):
 
         # check if either to_reporter or to_other is enabled
         if not (to_reporter or to_other):
-            return action_result.set_status(phantom.APP_ERROR, "Please enable either 'to_reporter', 'to_other' or both")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please enable either 'to_reporter', 'to_other' or both"
+            )
 
         # check if to_other_address is present if to_other is enabled
         if to_other and not to_other_address:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide valid email in 'to_other_address' if 'to_other' is enabled")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Please provide valid email in 'to_other_address' if 'to_other' is enabled",
+            )
         # populate the attribute dictionary
         attributes = dict()
         attributes.update(
@@ -1657,7 +1859,11 @@ class CofenseTriageConnector(BaseConnector):
         headers = {"Accept": COFENSE_ACCEPT_HEADER, "Content-Type": COFENSE_CONTENT_TYPE_HEADER}
 
         ret_val, resp_json = self._make_rest_call_helper_oauth2(
-            action_result, endpoint=COFENSE_RESPONSE_ENDPOINT, json=data, headers=headers, method="post"
+            action_result,
+            endpoint=COFENSE_RESPONSE_ENDPOINT,
+            json=data,
+            headers=headers,
+            method="post",
         )
 
         if phantom.is_fail(ret_val):
@@ -1687,7 +1893,9 @@ class CofenseTriageConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        status, responses = self._paginator(action_result, COFENSE_RESPONSE_ENDPOINT, max_results=max_results)
+        status, responses = self._paginator(
+            action_result, COFENSE_RESPONSE_ENDPOINT, max_results=max_results
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -1709,12 +1917,16 @@ class CofenseTriageConnector(BaseConnector):
 
         report_id = param["report_id"]
 
-        ret_val, report_id = self._validate_integer(action_result, report_id, COFENSE_REPORT_ID_STRING)
+        ret_val, report_id = self._validate_integer(
+            action_result, report_id, COFENSE_REPORT_ID_STRING
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         self.save_progress(f"Downloading raw email of report id {report_id}")
-        ret_val, response = self._make_rest_call_helper_oauth2(action_result, endpoint=COFENSE_EMAIL_ENDPOINT.format(report_id=report_id))
+        ret_val, response = self._make_rest_call_helper_oauth2(
+            action_result, endpoint=COFENSE_EMAIL_ENDPOINT.format(report_id=report_id)
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Error: failed to download raw email; REST error")
@@ -1724,7 +1936,8 @@ class CofenseTriageConnector(BaseConnector):
 
         if method.lower() not in ("artifact", "vaulted file"):
             return action_result.set_status(
-                phantom.APP_ERROR, "Please enter either 'artifact' or 'vaulted file' in 'download_method' action parameter"
+                phantom.APP_ERROR,
+                "Please enter either 'artifact' or 'vaulted file' in 'download_method' action parameter",
             )
 
         filename = self._r.headers.get("Content-Disposition", "").split("filename=")[-1].strip('"')
@@ -1732,7 +1945,10 @@ class CofenseTriageConnector(BaseConnector):
 
         if method.lower() == "artifact":
             ret_val, summary, data = self._save_email_artifact(
-                action_result, source_data_identifier=source_data_identifier, filename=filename, content=response
+                action_result,
+                source_data_identifier=source_data_identifier,
+                filename=filename,
+                content=response,
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -1741,7 +1957,9 @@ class CofenseTriageConnector(BaseConnector):
                 action_result,
                 filename=filename,
                 content=response,
-                makeartifact=source_data_identifier if param.get("create_vaulted_file_artifact", False) else None,
+                makeartifact=source_data_identifier
+                if param.get("create_vaulted_file_artifact", False)
+                else None,
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -1753,7 +1971,9 @@ class CofenseTriageConnector(BaseConnector):
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
-    def _save_email_artifact(self, action_result, source_data_identifier=None, filename=None, content=None):
+    def _save_email_artifact(
+        self, action_result, source_data_identifier=None, filename=None, content=None
+    ):
         """
         Save email artifacts.
 
@@ -1768,7 +1988,13 @@ class CofenseTriageConnector(BaseConnector):
             summary, data(copy of summary with size of content)
         """
         if not source_data_identifier or not filename or not content:
-            return action_result.set_status(phantom.APP_ERROR, "Error: one or more arguments are null value"), None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR, "Error: one or more arguments are null value"
+                ),
+                None,
+                None,
+            )
 
         ret_val, message, artifact_id = self.save_artifacts(
             artifacts=[
@@ -1800,10 +2026,18 @@ class CofenseTriageConnector(BaseConnector):
 
     def _vault_file(self, action_result, filename=None, content=None, makeartifact=False):
         if not filename or not content:
-            return action_result.set_status(phantom.APP_ERROR, "Error: one or more arguments are null value"), None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR, "Error: one or more arguments are null value"
+                ),
+                None,
+                None,
+            )
 
         if hasattr(Vault, "get_vault_tmp_dir"):
-            tmp = tempfile.NamedTemporaryFile(mode="wb", dir=Vault.get_vault_tmp_dir(), delete=False)
+            tmp = tempfile.NamedTemporaryFile(
+                mode="wb", dir=Vault.get_vault_tmp_dir(), delete=False
+            )
         else:
             tmp = tempfile.NamedTemporaryFile(mode="wb", dir=PHANTOM_VAULT_DIR, delete=False)
 
@@ -1811,21 +2045,51 @@ class CofenseTriageConnector(BaseConnector):
         tmp.close()
 
         try:
-            success, _, vault_id = ph_rules.vault_add(file_location=tmp.name, container=self.get_container_id(), file_name=filename)
+            success, _, vault_id = ph_rules.vault_add(
+                file_location=tmp.name, container=self.get_container_id(), file_name=filename
+            )
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Error: Unable to add the file to vault"), None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR, "Error: Unable to add the file to vault"
+                ),
+                None,
+                None,
+            )
 
         if not success:
-            return action_result.set_status(phantom.APP_ERROR, "Error: Unable to add the file to vault"), None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR, "Error: Unable to add the file to vault"
+                ),
+                None,
+                None,
+            )
 
         try:
-            _, _, fileinfo = ph_rules.vault_info(vault_id=vault_id, container_id=self.get_container_id())
+            _, _, fileinfo = ph_rules.vault_info(
+                vault_id=vault_id, container_id=self.get_container_id()
+            )
             fileinfo = list(fileinfo)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, f"Error: Vault file error, newly vaulted file not found; {vault_id}"), None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Error: Vault file error, newly vaulted file not found; {vault_id}",
+                ),
+                None,
+                None,
+            )
 
         if len(fileinfo) == 0:
-            return action_result.set_status(phantom.APP_ERROR, f"Error: Vault file error, newly vaulted file not found; {vault_id}"), None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Error: Vault file error, newly vaulted file not found; {vault_id}",
+                ),
+                None,
+                None,
+            )
         fileinfo = fileinfo[0]
 
         summary = {
@@ -1875,11 +2139,15 @@ class CofenseTriageConnector(BaseConnector):
 
         threat_level = param["level"]
         if threat_level.lower() not in COFENSE_THREAT_LEVELS:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'level'"))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'level'")
+            )
 
         threat_type = param["type"]
         if threat_type.lower() not in COFENSE_THREAT_TYPES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TYPE_STRING))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TYPE_STRING)
+            )
 
         threat_value = param["value"]
 
@@ -1913,7 +2181,9 @@ class CofenseTriageConnector(BaseConnector):
         action_result.add_data(data)
         action_result.update_summary({"threat_indicator_id": data.get("id")})
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully created the threat indicator")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully created the threat indicator"
+        )
 
     def _handle_get_categories(self, param):
         """
@@ -1939,7 +2209,9 @@ class CofenseTriageConnector(BaseConnector):
         if malicious:
             params["filter[malicious]"] = True
 
-        status, categories = self._paginator(action_result, COFENSE_CATEGORIES_ENDPOINT, params, max_results)
+        status, categories = self._paginator(
+            action_result, COFENSE_CATEGORIES_ENDPOINT, params, max_results
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -1964,7 +2236,9 @@ class CofenseTriageConnector(BaseConnector):
         if self._is_poll_now:
             params["start_date"] = config.get("start_date")
         else:
-            params["start_date"] = self._state.get(COFENSE_REPORT_LAST_INGESTED_DATE_STRING, config.get("start_date"))
+            params["start_date"] = self._state.get(
+                COFENSE_REPORT_LAST_INGESTED_DATE_STRING, config.get("start_date")
+            )
 
         for key in COFENSE_INGESTION_REPORT_KEYS:
             params[key] = config.get(key)
@@ -1990,7 +2264,9 @@ class CofenseTriageConnector(BaseConnector):
         if self._is_poll_now:
             params["start_date"] = config.get("start_date")
         else:
-            params["start_date"] = self._state.get(COFENSE_THREAT_LAST_INGESTED_DATE_STRING, config.get("start_date"))
+            params["start_date"] = self._state.get(
+                COFENSE_THREAT_LAST_INGESTED_DATE_STRING, config.get("start_date")
+            )
 
         params["type"] = config.get("threat_indicator_type")
         params["level"] = config.get("threat_indicator_level")
@@ -2016,11 +2292,15 @@ class CofenseTriageConnector(BaseConnector):
         config = self.get_config()
         ingestion_type = config.get("ingestion_type")
         if not ingestion_type or ingestion_type not in COFENSE_INGESTION_TYPES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'ingestion_type'"))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'ingestion_type'")
+            )
 
         update_state_after = config.get("update_state_after", 100)
         # Validate 'update_state_after' parameter
-        ret_val, self._update_state_after = self._validate_integer(action_result, update_state_after, "'update_state_after'")
+        ret_val, self._update_state_after = self._validate_integer(
+            action_result, update_state_after, "'update_state_after'"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -2063,7 +2343,9 @@ class CofenseTriageConnector(BaseConnector):
         if body_format:
             body_format = body_format.lower()
             if body_format not in COFENSE_COMMENT_BODY_FORMATS:
-                return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'body_format'"))
+                return action_result.set_status(
+                    phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format("'body_format'")
+                )
 
         if body_format == "all":
             body_format = None
@@ -2081,7 +2363,9 @@ class CofenseTriageConnector(BaseConnector):
 
         sort = param.get("sort", "oldest_first")
         if sort not in COFENSE_SORT_VALUES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_SORT_STRING)
+            )
 
         max_results = param.get("max_results")
         # Validate pagination parameters
@@ -2102,7 +2386,9 @@ class CofenseTriageConnector(BaseConnector):
             if not value:
                 params.pop(key)
 
-        status, comments = self._paginator(action_result, COFENSE_COMMENTS_ENDPOINT, params, max_results)
+        status, comments = self._paginator(
+            action_result, COFENSE_COMMENTS_ENDPOINT, params, max_results
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -2133,7 +2419,9 @@ class CofenseTriageConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        status, response = self._make_rest_call_helper_oauth2(action_result, COFENSE_COMMENT_ENDPOINT.format(comment_id=comment_id))
+        status, response = self._make_rest_call_helper_oauth2(
+            action_result, COFENSE_COMMENT_ENDPOINT.format(comment_id=comment_id)
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -2183,12 +2471,20 @@ class CofenseTriageConnector(BaseConnector):
 
         reports_count = param.get("reports_count")
         # Validate 'reports_count' parameter
-        ret_val, reports_count = self._validate_integer(action_result, reports_count, "'reports_count'", True)
+        ret_val, reports_count = self._validate_integer(
+            action_result, reports_count, "'reports_count'", True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), processed_params
 
         processed_params.update(
-            {"scope": scope, "author_name": author_name, "context": context, "active": active, "reports_count": reports_count}
+            {
+                "scope": scope,
+                "author_name": author_name,
+                "context": context,
+                "active": active,
+                "reports_count": reports_count,
+            }
         )
 
         rc_operator = param.get("reports_count_operator", "eq")
@@ -2248,7 +2544,9 @@ class CofenseTriageConnector(BaseConnector):
             key = "filter[reports_count_{}]".format(processed_params["rc_operator"])
             params[key] = rc
 
-        params["sort"] = "updated_at" if processed_params.get("sort") == "oldest_first" else "-updated_at"
+        params["sort"] = (
+            "updated_at" if processed_params.get("sort") == "oldest_first" else "-updated_at"
+        )
 
         max_results = processed_params.get("max_results")
 
@@ -2284,11 +2582,15 @@ class CofenseTriageConnector(BaseConnector):
         ingest = ingest_report or ingest_subfields
         if ingest:
             # Validate ingestion parameters
-            status, label, tenant, cef_mapping = self._validate_ingestion_params(action_result, param)
+            status, label, tenant, cef_mapping = self._validate_ingestion_params(
+                action_result, param
+            )
             if phantom.is_fail(status):
                 return action_result.get_status()
 
-        status, response = self._make_rest_call_helper_oauth2(action_result, COFENSE_RULE_ENDPOINT.format(rule_id=rule_id))
+        status, response = self._make_rest_call_helper_oauth2(
+            action_result, COFENSE_RULE_ENDPOINT.format(rule_id=rule_id)
+        )
         if phantom.is_fail(status):
             return action_result.get_status()
 
@@ -2312,7 +2614,14 @@ class CofenseTriageConnector(BaseConnector):
         # Ingest the data
         if ingest:
             self._ingest_data(
-                action_result, ingest_subfields, reports, label, tenant, cef_mapping, "report", COFENSE_REPORT_LAST_INGESTED_DATE_STRING
+                action_result,
+                ingest_subfields,
+                reports,
+                label,
+                tenant,
+                cef_mapping,
+                "report",
+                COFENSE_REPORT_LAST_INGESTED_DATE_STRING,
             )
 
         rule["reports"] = reports
@@ -2331,13 +2640,17 @@ class CofenseTriageConnector(BaseConnector):
 
         itg_type = param["type"].lower()
         if itg_type not in COFENSE_INTEGRATION_TYPES:
-            return action_result.set_status(phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TYPE_STRING))
+            return action_result.set_status(
+                phantom.APP_ERROR, COFENSE_INVALID_PARAMETER.format(COFENSE_TYPE_STRING)
+            )
 
         itg_value = param["value"]
         func_name = f"is_{itg_type}"
         func = getattr(ph_utils, func_name)
         if not func(itg_value):
-            return action_result.set_status(phantom.APP_ERROR, "The provided 'value' doesn't match the provided 'type'")
+            return action_result.set_status(
+                phantom.APP_ERROR, "The provided 'value' doesn't match the provided 'type'"
+            )
 
         if itg_type == "url":
             params = {"filter[url]": itg_value}
@@ -2351,7 +2664,9 @@ class CofenseTriageConnector(BaseConnector):
             return action_result.get_status()
 
         if not response:
-            return action_result.set_status(phantom.APP_SUCCESS, f"No data found for the provided {itg_type.upper()} value")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"No data found for the provided {itg_type.upper()} value"
+            )
 
         response_id = response[0]["id"]
 
@@ -2436,13 +2751,20 @@ class CofenseTriageConnector(BaseConnector):
         self._base_url = config.get("base_url").rstrip("/")
         self._client_id = config.get("client_id")
         self._client_secret = config.get("client_secret")
-        stored_token = self._state.get(COFENSE_OAUTH_TOKEN_STRING, {}).get(COFENSE_OAUTH_ACCESS_TOKEN_STRING)
+        stored_token = self._state.get(COFENSE_OAUTH_TOKEN_STRING, {}).get(
+            COFENSE_OAUTH_ACCESS_TOKEN_STRING
+        )
         if stored_token:
             if self._state.get(COFENSE_STATE_IS_ENCRYPTED):
                 try:
-                    self._access_token = encryption_helper.decrypt(stored_token, self.get_asset_id())
+                    self._access_token = encryption_helper.decrypt(
+                        stored_token, self.get_asset_id()
+                    )
                 except Exception as exc:
-                    self.debug_print("Unable to decrypt the cached OAuth access token; requesting a new token", exc)
+                    self.debug_print(
+                        "Unable to decrypt the cached OAuth access token; requesting a new token",
+                        exc,
+                    )
                     self._clear_cached_oauth_token()
             else:
                 # Migrate legacy cleartext state immediately so subsequent state writes remain protected.
@@ -2453,14 +2775,20 @@ class CofenseTriageConnector(BaseConnector):
                     scrub_ret_val = self.save_state(self._state)
                     self.debug_print(COFENSE_STATE_ENCRYPTION_ERR, exc)
                     if phantom.is_fail(scrub_ret_val):
-                        self.debug_print("Unable to persist removal of the legacy cleartext OAuth access token")
+                        self.debug_print(
+                            "Unable to persist removal of the legacy cleartext OAuth access token"
+                        )
                     return self.set_status(phantom.APP_ERROR, COFENSE_STATE_ENCRYPTION_ERR)
-                self._state[COFENSE_OAUTH_TOKEN_STRING] = {COFENSE_OAUTH_ACCESS_TOKEN_STRING: encrypted_token}
+                self._state[COFENSE_OAUTH_TOKEN_STRING] = {
+                    COFENSE_OAUTH_ACCESS_TOKEN_STRING: encrypted_token
+                }
                 self._state[COFENSE_STATE_IS_ENCRYPTED] = True
                 if phantom.is_fail(self.save_state(self._state)):
                     self._clear_cached_oauth_token()
                     self.save_state(self._state)
-                    return self.set_status(phantom.APP_ERROR, "Unable to save the encrypted OAuth access token")
+                    return self.set_status(
+                        phantom.APP_ERROR, "Unable to save the encrypted OAuth access token"
+                    )
                 self._access_token = stored_token
         self._verify = config.get("verify_server_cert", True)
 
@@ -2472,7 +2800,10 @@ class CofenseTriageConnector(BaseConnector):
                 self._category_id_to_severity = json.loads(severity_mapping)
             except Exception:
                 return self.set_status(
-                    phantom.APP_ERROR, COFENSE_INVALID_JSON_PARAMETER.format("'category ID to severity mapping' configuration")
+                    phantom.APP_ERROR,
+                    COFENSE_INVALID_JSON_PARAMETER.format(
+                        "'category ID to severity mapping' configuration"
+                    ),
                 )
 
         return phantom.APP_SUCCESS
@@ -2505,7 +2836,9 @@ def main():
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None

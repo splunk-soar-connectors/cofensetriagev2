@@ -16,9 +16,13 @@ COFENSE_OAUTH_ACCESS_TOKEN_STRING = "access_token"
 COFENSE_STATE_IS_ENCRYPTED = "is_encrypted"
 COFENSE_STATE_ENCRYPTION_ERR = "Unable to encrypt the OAuth access token for secure storage"
 COFENSE_REPORTS_NOTFOUND_CODE = 404
-ERR_MSG_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters"
-COFENSE_STATE_FILE_CORRUPT_ERR = "Error occurred while loading the state file due to its unexpected format.\
+ERR_MSG_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters"
+)
+COFENSE_STATE_FILE_CORRUPT_ERR = (
+    "Error occurred while loading the state file due to its unexpected format.\
       Resetting the state file with the default format. Please try again"
+)
 
 PHANTOM_VAULT_DIR = "/opt/phantom/vault/tmp/"
 
@@ -32,7 +36,9 @@ COFENSE_REPORTER_REPORTS_ENDPOINT = "/api/public/v2/reporters/{reporter_id}/repo
 COFENSE_REPORT_ENDPOINT = "/api/public/v2/reports/{report_id}"
 COFENSE_REPORTERS_ENDPOINT = "/api/public/v2/reporters"
 COFENSE_CATEGORIZE_REPORT_ENDPOINT = "/api/public/v2/reports/{report_id}/categorize"
-COFENSE_GET_CATEGORY_ID_BY_CATEGORY_NAME = "/api/public/v2/categories?filter[name_cont]={category_name}"
+COFENSE_GET_CATEGORY_ID_BY_CATEGORY_NAME = (
+    "/api/public/v2/categories?filter[name_cont]={category_name}"
+)
 COFENSE_REPORTER_ENDPOINT = "/api/public/v2/reporters/{reporter_id}"
 COFENSE_URLS_ENDPOINT = "/api/public/v2/urls"
 COFENSE_URL_ENDPOINT = "/api/public/v2/urls/{url_id}"
@@ -82,7 +88,15 @@ COFENSE_INGESTION_COMMON_KEYS = ["ingest_subfields", "cef_mapping", "sort", "max
 COFENSE_INGESTION_REPORT_KEYS = ["match_priority", "category_id", "tags", "categorization_tags"]
 COFENSE_COMMENT_BODY_FORMATS = ["text", "json", "all"]
 COFENSE_INTEGRATION_TYPES = ["url", "md5", "sha256"]
-COFENSE_RULE_CONTEXTS = ["internal safe", "unwanted", "threat hunting", "phishing tactic", "cleanup", "unknown", "all"]
+COFENSE_RULE_CONTEXTS = [
+    "internal safe",
+    "unwanted",
+    "threat hunting",
+    "phishing tactic",
+    "cleanup",
+    "unknown",
+    "all",
+]
 COFENSE_REPORT_FILTER_MAPPING = {
     "location": "filter[location]",
     "from_address": "filter[from_address]",
@@ -128,7 +142,9 @@ COFENSE_RETRIEVING_DATA_MSG = "Retrieving {} from Cofense Triage"
 
 # Constants relating to "_validate_integer"
 COFENSE_INVALID_INTEGER_ERR_MSG = "Please provide a valid integer value in the {} parameter"
-COFENSE_NEGATIVE_INTEGER_ERR_MSG = "Please provide a valid non-negative integer value in the {} parameter"
+COFENSE_NEGATIVE_INTEGER_ERR_MSG = (
+    "Please provide a valid non-negative integer value in the {} parameter"
+)
 COFENSE_ZERO_INTEGER_ERR_MSG = "Please provide a valid non-zero integer value in the {} parameter"
 
 COFENSE_INVALID_INTEGER_LIST_ERR_MSG = "Please provide valid integer value(s) in the {} parameter"
