@@ -529,10 +529,9 @@ class CofenseTriageConnector(BaseConnector):
 
         newcef = dict()
         for key, value in list(cef.items()):
-            if isinstance(value, dict):
-                value = self._remap_cef(value, cef_mapping)
+            mapped_value = self._remap_cef(value, cef_mapping) if isinstance(value, dict) else value
             newkey = cef_mapping.get(key, key)
-            newcef[newkey] = value
+            newcef[newkey] = mapped_value
 
         return newcef
 
