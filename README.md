@@ -4,7 +4,7 @@ Publisher: Cofense <br>
 Connector Version: 2.0.1 <br>
 Product Vendor: Cofense <br>
 Product Name: Triage v2 <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app supports actions for Cofense Triage's version 2 API for faster bidirectional phishing analysis and response
 
