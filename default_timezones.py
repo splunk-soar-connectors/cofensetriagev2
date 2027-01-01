@@ -1,4 +1,4 @@
-# File: default_timezones.py
+# This source file is default_timezones.py.
 #
 # Copyright (c) 2021-2026 Cofense
 #

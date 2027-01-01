@@ -1,4 +1,4 @@
-# File: cofensetriagev2_view.py
+# This source file is cofensetriagev2_view.py.
 #
 # Copyright (c) 2021-2026 Cofense
 #

@@ -1,4 +1,4 @@
-# File: cofensetriagev2_consts.py
+# This source file is cofensetriagev2_consts.py.
 #
 # Copyright (c) 2021-2026 Cofense
 #
